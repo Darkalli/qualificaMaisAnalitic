@@ -5,13 +5,19 @@ import com.entities.Person;
 import com.entities.Register;
 import com.enums.StatusRegister;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 public interface RegisterRepository extends JpaRepository<Register, Long> {
+
+    @Modifying
+    @Query("update Register r set r.vacancyNoticeId = null where r.id = :id and r.vacancyNoticeId = :noticeId")
+    int acknowledgeVacancy(@Param("id") Long id, @Param("noticeId") UUID noticeId);
 
     List<Register> findByCourseOfInterest_IdOrderByPerson_FullNameAsc(Long courseId);
 

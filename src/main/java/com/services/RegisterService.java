@@ -19,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.UUID;
 
 import static com.utils.CpfUtils.*;
 import static com.utils.RegisterUtils.*;
@@ -88,12 +89,21 @@ public class RegisterService {
         }
         boolean occupiedPlace = register.getStatus() == StatusRegister.ACTIVE;
         register.setStatus(StatusRegister.CANCELED);
+        register.setVacancyNoticeId(null);
         registerRepository.save(register);
         if (occupiedPlace && !isCourseFull(course)) {
             registerRepository.findFirstByCourseOfInterestIdAndStatusOrderByRegisterDate(
                     course.getId(), StatusRegister.WAITLISTED)
-                    .ifPresent(waitlisted -> waitlisted.setStatus(StatusRegister.ACTIVE));
+                    .ifPresent(waitlisted -> {
+                        waitlisted.setStatus(StatusRegister.ACTIVE);
+                        waitlisted.setVacancyNoticeId(UUID.randomUUID());
+                    });
         }
+    }
+
+    @Transactional
+    public void acknowledgeVacancy(Long id, UUID noticeId) {
+        registerRepository.acknowledgeVacancy(id, noticeId);
     }
 
     public List<Register> getAllRegisters() {

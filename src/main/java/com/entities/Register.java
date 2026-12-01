@@ -6,6 +6,7 @@ import lombok.Getter;
 import lombok.Setter;
 
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 @Entity
 @Table(name = "register", uniqueConstraints = @UniqueConstraint(name = "uk_register_person_course",
@@ -28,6 +29,9 @@ public class Register {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 32)
     private StatusRegister status = StatusRegister.ACTIVE;
+
+    @Column(name = "vacancy_notice_id")
+    private UUID vacancyNoticeId;
 
     public Register(Person person, Course courseOfInterest, LocalDateTime registerDate, StatusRegister status) {
         this.person = person;

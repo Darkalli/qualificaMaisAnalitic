@@ -12,6 +12,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/register")
@@ -32,6 +33,12 @@ public class RegisterController {
     public ResponseEntity<String> updateRegisterStatusToActive(@RequestBody SearchRegisterDto dto) {
         String message = registerService.reactiveRegister(dto);
         return ResponseEntity.ok(message);
+    }
+
+    @PatchMapping("/{id}/vacancy-notices/{noticeId}/acknowledge")
+    public ResponseEntity<Void> acknowledgeVacancy(@PathVariable Long id, @PathVariable UUID noticeId) {
+        registerService.acknowledgeVacancy(id, noticeId);
+        return ResponseEntity.noContent().build();
     }
 
     @DeleteMapping
