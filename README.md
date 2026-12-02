@@ -19,7 +19,7 @@ Backend para gerenciar pessoas, cursos, turmas, inscrições e presenças. Ofere
    Copy-Item application.properties.example src/main/resources/application.properties
    ```
 
-3. Preencha `spring.datasource.url`, `spring.datasource.username` e `spring.datasource.password`. Para executar somente a API, defina `app.sheets.check-enabled=false`.
+3. Preencha `spring.datasource.url`, `spring.datasource.username` e `spring.datasource.password`. Para iniciar com a coleta desativada em um banco novo, defina `app.sheets.check-enabled=false`.
 4. Inicie a aplicação:
 
    ```powershell
@@ -74,13 +74,15 @@ Consulte as [rotas completas e exemplos](docs/guia-tecnico.md#api-http): algumas
 4. Configure `app.sheets.spreadsheet-id` e `app.sheets.range` no arquivo local. O intervalo deve começar no cabeçalho, por exemplo `'Cadastros'!A1:Z`.
 5. Execute `com.SheetsQuickstart` pela IDE com `--authorize` para autorizar o acesso no navegador. Depois, execute sem esse argumento para ler e validar, sem gravar no banco.
 
-Para importar automaticamente, configure e reinicie a aplicação:
+Configure o estado inicial da coleta e os intervalos no servidor:
 
 ```properties
 app.sheets.check-enabled=true
 app.sheets.check-interval=5m
 app.sheets.check-initial-delay=10s
 ```
+
+Administradores podem consultar e atualizar o estado da coleta e o ID da planilha pela API. O próximo ciclo usa os valores salvos no banco. Veja o [contrato para o front](docs/guia-tecnico.md#configurações-da-coleta-na-api).
 
 **Catálogo opcional:** o backend pode publicar nomes e IDs em **Cursos!A:B** após alterações nos cursos, com reconciliação periódica e repetição após falhas. Fica desabilitado por padrão; exige autorização de escrita. Com nome em Q e ID calculado em S, use o cabeçalho **ID do curso** em S1 e a fórmula `=SE(Q2=""; ""; PROCV(Q2; Cursos!A:B; 2; FALSO))` em S2. Veja a [configuração e os cuidados de ativação](docs/guia-tecnico.md#catálogo-automático-de-cursos).
 

@@ -23,7 +23,11 @@ public class GoogleSheetsReader {
     }
 
     public List<List<Object>> read() throws IOException, GeneralSecurityException {
-        if (properties.getSpreadsheetId() == null || properties.getSpreadsheetId().isBlank()) {
+        return read(properties.getSpreadsheetId());
+    }
+
+    public List<List<Object>> read(String spreadsheetId) throws IOException, GeneralSecurityException {
+        if (spreadsheetId == null || spreadsheetId.isBlank()) {
             throw new IllegalArgumentException("Configure app.sheets.spreadsheet-id antes de coletar os dados.");
         }
         if (properties.getRange() == null || properties.getRange().isBlank()) {
@@ -33,7 +37,7 @@ public class GoogleSheetsReader {
             throw new IllegalArgumentException("app.sheets.header-row deve ser maior que zero.");
         }
         var values = createClient().spreadsheets().values()
-                .get(properties.getSpreadsheetId(), properties.getRange())
+                .get(spreadsheetId, properties.getRange())
                 .setMajorDimension("ROWS")
                 .setValueRenderOption("FORMATTED_VALUE")
                 .execute().getValues();

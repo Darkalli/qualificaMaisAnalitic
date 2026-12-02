@@ -82,7 +82,7 @@ O `TokenAuthenticationFilter` popula o contexto do Spring Security a cada requis
 
 ### Rotas de negócio
 
-Após configurar o PostgreSQL conforme as seções seguintes, execute `com.QualificaMaisAnaliticApplication` ou `.\mvnw.cmd spring-boot:run`. O starter web inicia o servidor HTTP; a URL padrão é `http://localhost:8080`, salvo configuração local de porta/contexto. A inicialização também executa as migrações e pode iniciar a coleta agendada. Para testar somente a API, configure `app.sheets.check-enabled=false` no arquivo local. Inclua `Authorization: Bearer <token>` nos exemplos abaixo.
+Após configurar o PostgreSQL conforme as seções seguintes, execute `com.QualificaMaisAnaliticApplication` ou `.\mvnw.cmd spring-boot:run`. O starter web inicia o servidor HTTP; a URL padrão é `http://localhost:8080`, salvo configuração local de porta/contexto. A inicialização também executa as migrações e pode iniciar a coleta agendada. Em um banco novo, use `app.sheets.check-enabled=false` para iniciar com a coleta desativada. Inclua `Authorization: Bearer <token>` nos exemplos abaixo.
 
 As rotas abaixo refletem o código atual. Os segmentos repetidos, como `/api/person/person/{cpf}`, fazem parte do contrato existente. POST e PATCH recebem JSON com `Content-Type: application/json`; as respostas contêm as entidades salvas.
 
@@ -362,7 +362,7 @@ Formate a coluna CPF como texto no Sheets para preservar zeros à esquerda. A co
 
 ## Catálogo automático de cursos
 
-O catálogo usa o mesmo `app.sheets.spreadsheet-id` da importação e a aba existente **Cursos**. O backend é a fonte de verdade: publica **A = nome** e **B = ID**, com os cabeçalhos `Nome do curso` e `ID do curso`. IDs são gravados como texto para preservar todos os dígitos. O nome da aba é validado; nesta implementação, somente `Cursos` é aceito.
+O catálogo usa `app.sheets.spreadsheet-id` e a aba existente **Cursos**. O backend publica **A = nome** e **B = ID**, com os cabeçalhos `Nome do curso` e `ID do curso`. IDs são gravados como texto para preservar todos os dígitos. O nome da aba é validado e deve ser `Cursos`.
 
 ```properties
 app.sheets.catalog-enabled=false
@@ -383,7 +383,7 @@ app.sheets.read-timeout-ms=30000
 
 ### Autorizar e ativar
 
-1. Confira o catálogo e mantenha `check-enabled=false` durante a configuração inicial para evitar importação enquanto ajusta as fórmulas.
+1. Confira o catálogo com a coleta desativada enquanto ajusta as fórmulas. Em um banco novo, use `app.sheets.check-enabled=false`. Se já houver configuração salva, desative a coleta pela API.
 2. Configure `app.sheets.catalog-enabled=true` no arquivo local, **sem iniciar a aplicação ainda**.
 3. Execute `com.SheetsQuickstart` pela IDE com o argumento **`--authorize`** e aceite a permissão de escrita com uma conta que possa editar o arquivo. Esse modo somente autoriza: não lê inscrições, não acessa o banco e não publica o catálogo.
 4. A autorização de escrita é armazenada na chave `catalog-user`, separada da chave `user` usada pela leitura. Os tokens existentes não são apagados. Sem autorização válida, os serviços de fundo falham de forma controlada e não abrem navegador nem esperam consentimento.
@@ -450,9 +450,29 @@ app.sheets.check-initial-delay=10s
 
 O padrão faz a primeira checagem após 10 segundos e espera 5 minutos após o fim de cada execução para começar a próxima. São aceitos intervalos como `30s`, `5m` ou `1h`; use um intervalo maior que zero. O atraso inicial pode ser `0s`. O agendamento usa [fixed delay do Spring](https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/scheduling/annotation/Scheduled.html), evitando sobreposição das execuções dessa tarefa na mesma instância.
 
-O arquivo já oferece as variáveis `GOOGLE_SHEETS_CHECK_ENABLED`, `GOOGLE_SHEETS_CHECK_INTERVAL` e `GOOGLE_SHEETS_CHECK_INITIAL_DELAY` como alternativa à edição. Reinicie a aplicação após mudar os valores. Use `app.sheets.check-enabled=false` para desativar a rotina. ID e intervalo de células também ficam no `application.properties` local.
+O arquivo oferece as variáveis `GOOGLE_SHEETS_CHECK_ENABLED`, `GOOGLE_SHEETS_CHECK_INTERVAL` e `GOOGLE_SHEETS_CHECK_INITIAL_DELAY` como alternativa à edição. `app.sheets.check-enabled` e `app.sheets.spreadsheet-id` fornecem os valores iniciais até o primeiro salvamento pela API. O intervalo entre ciclos, o intervalo de células e as credenciais são configurados no servidor.
 
 Cada ciclo relê todo o intervalo, localiza ou cria as pessoas por CPF e processa as inscrições por curso, registrando as quantidades, divergências e erros por linha. Falhas de leitura ou persistência são registradas, e o próximo ciclo tenta novamente. A aplicação usa o PostgreSQL configurado durante a inicialização; a autorização Google ocorre na primeira coleta, reutilizando os tokens existentes. Para a primeira autorização, execute o Quickstart e conclua o fluxo no navegador antes de deixar a rotina rodando sem interação.
+
+### Configurações da coleta na API
+
+As duas rotas exigem `Authorization: Bearer <token>` de um usuário `ADMIN`.
+
+| Método e rota | Resultado |
+| --- | --- |
+| `GET /api/sheets/settings` | `200` com a configuração atual. |
+| `PUT /api/sheets/settings` | Recebe os dois campos em JSON e devolve `200` com a configuração salva. |
+
+```json
+{
+  "enabled": true,
+  "spreadsheetId": "1AbC_def-123"
+}
+```
+
+Envie o ID que aparece entre `/d/` e a próxima `/` no link do Google Sheets. Ao desligar, envie `enabled: false` com o ID atual para mantê-lo preenchido ou com `spreadsheetId: ""` para limpá-lo. Campos ausentes, IDs fora do formato aceito e a ativação com ID vazio retornam `400`.
+
+O próximo ciclo lê os valores salvos no banco. Uma importação já iniciada pode terminar com a configuração anterior. A conta Google autorizada no servidor precisa ter acesso à planilha escolhida.
 
 ## Implantação no Ubuntu: Podman, Nginx e HTTPS
 

@@ -19,4 +19,8 @@ public class RegisterImportService {
         // Acesso à rede e autorização Google acontecem antes da transação de banco.
         return persistence.persist(collection.collect());
     }
+
+    public RegisterImportResult importRegisters(String spreadsheetId) throws IOException, GeneralSecurityException {
+        return persistence.persist(collection.collect(spreadsheetId));
+    }
 }

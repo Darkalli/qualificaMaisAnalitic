@@ -8,6 +8,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 @Setter
 @ConfigurationProperties(prefix = "app.sheets")
 public class SheetsProperties {
+    private boolean checkEnabled = true;
     private String spreadsheetId = "";
     // O intervalo deve começar na linha do cabeçalho.
     private String range = "";

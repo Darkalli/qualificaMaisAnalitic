@@ -2,6 +2,8 @@ package com.example.qualificamaisanalitic.sheets;
 
 import com.sheets.RegisterCollectionScheduler;
 import com.sheets.services.RegisterImportService;
+import com.sheets.services.SheetsSettingsService;
+import com.sheets.services.SheetsSettingsService.Settings;
 import com.sheets.RegisterImportResult;
 import com.sheets.SheetImportResult;
 import com.sheets.config.SheetsConfiguration;
@@ -22,9 +24,11 @@ import static org.mockito.Mockito.*;
 
 class RegisterCollectionSchedulerTests {
     private final RegisterImportService service = mock(RegisterImportService.class);
+    private final SheetsSettingsService settings = mock(SheetsSettingsService.class);
     private final ApplicationContextRunner contextRunner = new ApplicationContextRunner()
             .withUserConfiguration(SheetsConfiguration.class, RegisterCollectionScheduler.class)
-            .withBean(RegisterImportService.class, () -> service);
+            .withBean(RegisterImportService.class, () -> service)
+            .withBean(SheetsSettingsService.class, () -> settings);
 
     @Test
     void usesConfiguredDelayBetweenChecksAndBeforeFirstCheck() {
@@ -41,20 +45,27 @@ class RegisterCollectionSchedulerTests {
     }
 
     @Test
-    void disablesAutomaticChecksWhenConfigured() {
-        contextRunner.withPropertyValues("app.sheets.check-enabled=false").run(context -> {
-            assertNull(context.getStartupFailure());
-            assertTrue(context.getBeansOfType(RegisterCollectionScheduler.class).isEmpty());
-            assertTrue(context.getBean(ScheduledAnnotationBeanPostProcessor.class).getScheduledTasks().isEmpty());
-            verifyNoInteractions(service);
-        });
+    void usesLatestSettingsOnEveryCheck() throws Exception {
+        var scheduler = new RegisterCollectionScheduler(service, settings);
+        when(settings.current()).thenReturn(new Settings(false, "old-sheet"), new Settings(true, "new-sheet"),
+                new Settings(false, "new-sheet"));
+        when(service.importRegisters("new-sheet")).thenReturn(new RegisterImportResult(0, 0, List.of(), List.of(), 0));
+
+        scheduler.check();
+        verifyNoInteractions(service);
+
+        scheduler.check();
+        scheduler.check();
+        verify(service).importRegisters("new-sheet");
+        verifyNoMoreInteractions(service);
     }
 
     @Test
     void repeatsChecksEvenAfterReadFailure() throws Exception {
         var attempts = new AtomicInteger();
         var completed = new CountDownLatch(3);
-        when(service.importRegisters()).thenAnswer(invocation -> {
+        when(settings.current()).thenReturn(new Settings(true, "test-sheet"));
+        when(service.importRegisters("test-sheet")).thenAnswer(invocation -> {
             int attempt = attempts.incrementAndGet();
             completed.countDown();
             if (attempt == 1) {

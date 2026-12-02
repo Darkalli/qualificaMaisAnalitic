@@ -17,9 +17,10 @@ class RegisterCollectionServiceTests {
         var mapper = mock(RegisterSheetMapper.class);
         var properties = new SheetsProperties();
         properties.setHeaderRow(5);
+        properties.setSpreadsheetId("configured-sheet");
         List<List<Object>> values = List.of(List.of("Nome completo"));
         var expected = new SheetImportResult(List.of(), List.of(), 0);
-        when(reader.read()).thenReturn(values);
+        when(reader.read("configured-sheet")).thenReturn(values);
         when(mapper.map(values, 5)).thenReturn(expected);
         assertSame(expected, new RegisterCollectionService(reader, mapper, properties).collect());
         verify(mapper).map(values, 5);
@@ -29,9 +30,9 @@ class RegisterCollectionServiceTests {
     void propagatesReadFailuresWithoutReturningAnEmptySuccess() throws Exception {
         var reader = mock(GoogleSheetsReader.class);
         var mapper = mock(RegisterSheetMapper.class);
-        when(reader.read()).thenThrow(new IOException("Falha na leitura"));
+        when(reader.read("chosen-sheet")).thenThrow(new IOException("Falha na leitura"));
         var service = new RegisterCollectionService(reader, mapper, new SheetsProperties());
-        assertThrows(IOException.class, service::collect);
+        assertThrows(IOException.class, () -> service.collect("chosen-sheet"));
         verifyNoInteractions(mapper);
     }
 

@@ -22,6 +22,10 @@ public class RegisterCollectionService {
     }
 
     public SheetImportResult collect() throws IOException, GeneralSecurityException {
-        return mapper.map(reader.read(), properties.getHeaderRow());
+        return collect(properties.getSpreadsheetId());
+    }
+
+    public SheetImportResult collect(String spreadsheetId) throws IOException, GeneralSecurityException {
+        return mapper.map(reader.read(spreadsheetId), properties.getHeaderRow());
     }
 }
